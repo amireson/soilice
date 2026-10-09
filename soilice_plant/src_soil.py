@@ -133,8 +133,8 @@ def MakeDictFloat():
     return d
 
 # Model function wrapper, called by ODE solver
-def ODEfun(t,DV,upperBC,TTop,TBot,TInf,jTopBC,jBotBC,E_PT,E_PS,z,dz,pars,const,opts,nz):
-    return ODEfunCall(t,DV,upperBC,TTop,TBot,TInf,jTopBC,jBotBC,E_PT,E_PS,z,dz,pars,const,opts,nz)
+def ODEfun(t,DV,upperBC,TTop,TBot,TInf,jTopBC,jBotBC,E_PT,E_PS,z,dz,pars,evapPars,const,opts,nz):
+    return ODEfunCall(t,DV,upperBC,TTop,TBot,TInf,jTopBC,jBotBC,E_PT,E_PS,z,dz,pars,evapPars,const,opts,nz)
 
 # Main class that setups and runs the model
 class model:
@@ -256,6 +256,11 @@ class model:
             pars[line.split(',',1)[0].strip()]=ast.literal_eval(line.split(',',1)[1].strip())
         self.setPars(pars)
 
+        evapPars={}
+        for line in open(f'{filename}_evapPars.txt','r'): 
+            evapPars[line.split(',',1)[0].strip()]=ast.literal_eval(line.split(',',1)[1].strip())
+        self.setEvapPars(evapPars)
+
         const={}
         for line in open(f'{filename}_const.txt','r'): 
             const[line.split(',',1)[0].strip()]=ast.literal_eval(line.split(',',1)[1].strip())
@@ -290,6 +295,9 @@ class model:
                     c=np.log((pars[k][0]-pars[k][2])/(pars[k][1]-pars[k][2]))
                     self.pars[k]=pars[k][2]+(pars[k][0]-pars[k][2])*np.exp(-c*self.z)
         
+    def setEvapPars(self,evapPars):
+        self.evapPars=evapPars
+
     def setConst(self,const):
         self.const=const
 
@@ -385,6 +393,8 @@ s::::::::::::::s o:::::::::::::::oi::::::il::::::li::::::i c:::::::::::::::::c e
             
         for k in self.pars: parsD[k]=self.pars[k]
             
+        evapParsD=MakeDictFloat()
+        for k in self.evapPars: evapParsD[k]=self.evapPars[k]
         constD=MakeDictFloat()
         for k in self.const: constD[k]=self.const[k]
         optsD=MakeDictFloat()
@@ -420,7 +430,7 @@ s::::::::::::::s o:::::::::::::::oi::::::il::::::li::::::i c:::::::::::::::::c e
                     self.upperBC[i],self.TTop[i],self.TBot[i],
                     self.TInf[i],self.jTopBC[i],self.jBotBC[i],
                     self.E_PT[i],self.E_PS[i],self.z,
-                    self.dz,parsD,constD,optsD,self.nz)
+                    self.dz,parsD,evapParsD,constD,optsD,self.nz)
             
             r.set_f_params(*params)
             r.integrate(self.dt)
@@ -462,7 +472,7 @@ s::::::::::::::s o:::::::::::::::oi::::::il::::::li::::::i c:::::::::::::::::c e
         inOut.thetaI=self.const['rho_liq']/self.const['rho_ice']*(inOut.thetaT-inOut.thetaL)
 
         # Get evaporation fluxes:
-        E_AT,E_AS,jE=getEvapFluxes(self.E_PT,self.E_PS,inOut.psie,inOut.T,self.z,self.dz,self.nt,parsD,constD)
+        E_AT,E_AS,jE=getEvapFluxes(self.E_PT,self.E_PS,inOut.psie,inOut.T,self.z,self.dz,self.nt,evapParsD,constD)
 
         inOut.E_AT=E_AT
         inOut.E_AS=E_AS

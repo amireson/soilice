@@ -64,17 +64,24 @@ def writeDefaultPars(daily=True,filename='def'):
     pars['rho_soil']=2650.        # kg/m3 changed 
     pars['rho_org']=1300.         # kg/m3 added
 
-    # Plant parameters:
-    pars['rootDepth']=0.1         # m
-    pars['psi_wilt']=-150.        # m
-    pars['psi_opt']=-4.           # m
-    pars['psi_crit']=-0.2         # m
-    pars['psi_soilE_min']=-10.    # m
-    pars['psi_soilE_max']=0.    # m
-
     # Misc
     pars['q']=0.                            # Default flow rate when not solving RE
     pars['impedance']=0.                    # Impedance for frozen soil K (not recommended)
+
+    # Evaporation parameters
+    evapPars={}
+
+    # Plant parameters:
+    evapPars['rootDepth']=0.1         # m
+    evapPars['psi_wilt']=-150.        # m
+    evapPars['psi_opt']=-4.           # m
+    evapPars['psi_crit']=-0.2         # m
+    evapPars['psi_soilE_min']=-10.    # m
+    evapPars['psi_soilE_max']=0.      # m
+    evapPars['z_u']=2.0               # m
+    evapPars['z_rh']= 1.5             # m
+    evapPars['canopyHeight']=0.12     # m
+    evapPars['rs']=70.                # s/m
 
     const = {}
     const['stefanBoltzmann']=5.670374419e-8 # J/m2/s/K
@@ -93,9 +100,15 @@ def writeDefaultPars(daily=True,filename='def'):
     const['g']=9.81                         # Gravity m/s2
     const['T0']=273.15                      # Freezing temperature in K
     const['Tf']=0.                          # Freezing temperature in deg C
+    const['Rd']=287.                        # J/kg/K
+    const['epsilon']=0.622                  # -
 
     f=open(f'{filename}_pars.txt','w')
     for k in pars: f.write(f'{k:>18}, {pars[k]}\n')
+    f.close()
+
+    f=open(f'{filename}_evapPars.txt','w')
+    for k in evapPars: f.write(f'{k:>18}, {evapPars[k]}\n')
     f.close()
 
     f=open(f'{filename}_const.txt','w')
@@ -118,7 +131,7 @@ class modelInOut:
         nt,nz=self.thetaL.shape
         ml=self.thetaL*self.dz*self.const['rho_liq']
         mi=self.thetaI*self.dz*self.const['rho_ice']
-        ms=np.zeros((nt,nz))+((1-self.pars['thetaS'])*self.dz*self.pars['rho_soil'])
+        ms=np.zeros((nt,nz))+(self.pars['theta_mineral']*self.dz*self.pars['rho_soil'])
         u=(ml*self.const['cp_liq']+mi*self.const['cp_ice']+ms*self.pars['cp_soil'])*self.T-mi*self.const['lambda_f']
         ml=np.sum(ml,axis=1)
         mi=np.sum(mi,axis=1)
@@ -156,7 +169,7 @@ class modelInOut:
         nt,nz=self.thetaL.shape
         ml=self.thetaL*self.dz*self.const['rho_liq']
         mi=self.thetaI*self.dz*self.const['rho_ice']
-        ms=np.zeros((nt,nz))+((1-self.pars['thetaS'])*self.dz*self.pars['rho_soil'])
+        ms=np.zeros((nt,nz))+(self.pars['theta_mineral']*self.dz*self.pars['rho_soil'])
         u=(ml*self.const['cp_liq']+mi*self.const['cp_ice']+ms*self.pars['cp_soil'])*self.T-mi*self.const['lambda_f']
         ml=np.sum(ml,axis=1)
         mi=np.sum(mi,axis=1)

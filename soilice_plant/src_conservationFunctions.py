@@ -19,7 +19,7 @@ except ImportError:
 #############################################
 
 @njit(inline='always')
-def Richards(t,psif,psie,T,z,dz,pars,const,opts,nz,upperBC,E_PT,E_PS):
+def Richards(t,psif,psie,T,TTop,z,dz,pars,evapPars,const,opts,nz,upperBC,E_PT,E_PS):
 
     # Get hydraulic conductivity
     K=(
@@ -34,7 +34,11 @@ def Richards(t,psif,psie,T,z,dz,pars,const,opts,nz,upperBC,E_PT,E_PS):
     q=np.zeros(nz+1)
     
     # Upper boundary: infiltration rate
+    # Frozen conditions:
     qImax=-K[0]*(psie[0]/(dz[0]/2)-1)
+    # Unfrozen conditions:
+    if TTop>0.: qImax=-pars['Ks']*(psie[0]/(dz[0]/2)-1)
+        
     q[0]=np.minimum(upperBC,qImax)*opts['infiltration']
 
     # Upper boundary: specified psie
@@ -51,10 +55,10 @@ def Richards(t,psif,psie,T,z,dz,pars,const,opts,nz,upperBC,E_PT,E_PS):
     C=CFun(psie,pars)
     
     # Source term for root water uptake:
-    sv=rootUptake(E_PT,psie,T,z,dz,pars)
+    sv=rootUptake(E_PT,psie,T,z,dz,evapPars)
     E_AT=np.sum(-sv*dz)
     # Source term for soil evaporation
-    s_AS=soilEvaporation(E_PS,psie,T,dz,pars)
+    s_AS=soilEvaporation(E_PS,psie,T,dz,evapPars)
     sv[0]+=s_AS
     E_AS=-s_AS*dz[0]
 
@@ -130,7 +134,7 @@ def heatbalanceFun(t,psie,psif,T,TTop,TBot,jTopAdv,jTopBC,jBotBC,dz,pars,const,o
     return dTdt,j,jE
 
 @njit(inline='always')
-def ODEfunCall(t,DV,upperBC,TTop,TBot,TInf,jTopBC,jBotBC,E_PT,E_PS,z,dz,pars,const,opts,nz):
+def ODEfunCall(t,DV,upperBC,TTop,TBot,TInf,jTopBC,jBotBC,E_PT,E_PS,z,dz,pars,evapPars,const,opts,nz):
 
     ind_psi=np.arange(nz)*2+2
     ind_T=np.arange(nz)*2+3
@@ -141,7 +145,7 @@ def ODEfunCall(t,DV,upperBC,TTop,TBot,TInf,jTopBC,jBotBC,E_PT,E_PS,z,dz,pars,con
     psif=np.minimum(psie,psif)
 
     if opts['simulateFlow']:
-        dthetaTdt,dpsiedt,q,sv,E_AT,E_AS=Richards(t,psif,psie,T,z,dz,pars,const,opts,nz,upperBC,E_PT,E_PS)
+        dthetaTdt,dpsiedt,q,sv,E_AT,E_AS=Richards(t,psif,psie,T,TTop,z,dz,pars,evapPars,const,opts,nz,upperBC,E_PT,E_PS)
     else:
         dthetaTdt=np.zeros(nz)
         dpsiedt=np.zeros(nz)
