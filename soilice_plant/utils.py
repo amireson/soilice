@@ -124,7 +124,10 @@ class modelInOut:
     def balanceClosure(self):
 
         def err(qT,qB,dm):
-            rmse=np.sqrt(np.mean((qT-qB-dm)**2))
+            x=np.diff(qT-qB)
+            y=np.diff(dm)
+            rmse=np.sqrt(np.mean((x-y)**2))
+            # rmse=np.sqrt(np.mean((qT-qB-dm)**2))
             bias=(qT[-1]-qT[0])-(qB[-1]-qB[0])-dm[-1]
             return rmse,bias
         
